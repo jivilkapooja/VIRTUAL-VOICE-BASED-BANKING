@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login with Voice Assistant + Auto Language Detection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('https://t3.ftcdn.net/jpg/02/92/90/56/360_F_292905667_yFUJNJPngYeRNlrRL4hApHWxuYyRY4kN.jpg') no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      animation: bodyFadeIn 2s ease-in-out;
+    }
+
+@keyframes bodyFadeIn {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+form {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0px 0px 20px rgba(0,0,0,0.3);
+  width: 320px;
+  position: relative;
+  animation: formSlideUp 1.2s ease-in-out;
+}
+
+@keyframes formSlideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.input-group {
+  position: relative;
+}
+
+input[type="text"], input[type="password"] {
+  width: 50%;
+  padding: 10px 40px 10px 10px;
+  margin: 10px 0;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.mic-btn {
+  position: absolute;
+  right: 10px;
+  top: 15px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #0072ff;
+}
+
+button[type="submit"] {
+  width: 100%;
+  padding: 10px;
+  background-color: #0072ff;
+  color:black;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: background-color 0.3s ease;
+}
+
+button[type="submit"]:hover {
+  background-color: #0056b3;
+}
+
+.switch-btn {
+  background: transparent;
+  border: none;
+  color:black;
+  margin-top: 20px;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.language-status {
+  color: white;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+  </style>
+
+</head>
+
+<body>
+
+<h2 style="color: black;" id="loginTitle">Login</h2>
+<div class="language-status" id="language-status">Auto language detection enabled</div>
+
+<form id="login-form">
+  <div class="input-group">
+    <input type="text" id="login-username" placeholder="Username" required>
+    <button type="button" class="mic-btn" onclick="startRecognition('login-username')">🎤</button>
+  </div>
+  <div class="input-group">
+    <input type="password" id="login-password" placeholder="Password" required>
+    <button type="button" class="mic-btn" onclick="startRecognition('login-password')">🎤</button>
+  </div>
+  <button type="submit" id="loginBtn">Login</button>
+</form>
+
+<button class="switch-btn" onclick="announceAndNavigate('php2.html?lang=' + selectedLang, translations[selectedLang].speakNewUserLink)">New User? Register here</button>
+
+<script>
+  function getLanguageFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('lang') || 'en-US';
+  }
+
+  const selectedLang = getLanguageFromURL();
+
+  const translations = {
+    "en-US": {
+      title: "Login",
+      username: "Username",
+      password: "Password",
+      loginBtn: "Login",
+      newUser: "New User? Register here",
+      
+      speakUsernameLabel: "Username field",
+      speakPasswordLabel: "Password field",
+      speakLoginButton: "Login button",
+      speakNewUserLink: "New user? Register here link",
+   
+      speakPasswordSuccess: "Password entered successfully",
+      currentValue: "Current value: ",
+      alphabet: {
+        a: "a", b: "b", c: "c", d: "d", e: "e", f: "f", g: "g", h: "h", i: "i", j: "j", k: "k", l: "l", m: "m",
+        n: "n", o: "o", p: "p", q: "q", r: "r", s: "s", t: "t", u: "u", v: "v", w: "w", x: "x", y: "y", z: "z",
+        0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine",
+        ".": "dot", "-": "dash", "_": "underscore"
+      }
+    },
+    "hi-IN": {
+      title: "लॉगिन करें",
+      username: "उपयोगकर्ता नाम",
+      password: "पासवर्ड",
+      loginBtn: "लॉगिन करें",
+      newUser: "नया उपयोगकर्ता? यहां पंजीकरण करें",
+      
+      speakUsernameLabel: "उपयोगकर्ता नाम फ़ील्ड",
+      speakPasswordLabel: "पासवर्ड फ़ील्ड",
+      speakLoginButton: "लॉगिन करें बटन",
+      speakNewUserLink: "नया उपयोगकर्ता? यहां पंजीकरण करें लिंक",
+      
+      speakPasswordSuccess: "पासवर्ड सफलतापूर्वक दर्ज किया गया",
+      currentValue: "वर्तमान मान: ",
+      alphabet: {
+        a: "ए", b: "बी", c: "सी", d: "डी", e: "ई", f: "एफ", g: "जी", h: "एच", i: "आई", j: "जे", k: "के", l: "एल", m: "एम",
+        n: "एन", o: "ओ", p: "पी", q: "क्यू", r: "आर", s: "एस", t: "टी", u: "यू", v: "वी", w: "डब्ल्यू", x: "एक्स", y: "वाई", z: "जेड",
+        0: "शून्य", 1: "एक", 2: "दो", 3: "तीन", 4: "चार", 5: "पांच", 6: "छह", 7: "सात", 8: "आठ", 9: "नौ",
+        ".": "बिंदु", "-": "डैश", "_": "अंडरस्कोर"
+      }
+    },
+    "te-IN": {
+      title: "లాగిన్",
+      username: "ఉపయోగదారుని పేరు",
+      password: "పాస్వర్డ్",
+      loginBtn: "లాగిన్",
+      newUser: "కొత్త వినియోగదారు? ఇక్కడ నమోదు చేయండి",
+      
+      speakUsernameLabel: "వినియోగదారుని పేరు ఫీల్డ్",
+      speakPasswordLabel: "పాస్వర్డ్ ఫీల్డ్",
+      speakLoginButton: "లాగిన్ బటన్",
+      speakNewUserLink: "కొత్త వినియోగదారు? ఇక్కడ నమోదు చేయండి లింక్",
+      
+      speakPasswordSuccess: "పాస్వర్డ్ విజయవంతంగా నమోదు చేయబడింది",
+      currentValue: "ప్రస్తుత విలువ: ",
+      alphabet: {
+        a: "ఏ", b: "బి", c: "సి", d: "డి", e: "ఇ", f: "ఎఫ్", g: "జి", h: "హెచ్", i: "ఐ", j: "జె", k: "కె", l: "ఎల్", m: "ఎమ్",
+        n: "ఎన్", o: "ఒ", p: "పి", q: "క్యూ", r: "ఆర్", s: "ఎస్", t: "టి", u: "యు", v: "వి", w: "డబ్ల్యు", x: "ఎక్స్", y: "వై", z: "జెడ్",
+        0: "సున్నా", 1: "ఒకటి", 2: "రెండు", 3: "మూడు", 4: "నాలుగు", 5: "ఐదు", 6: "ఆరు", 7: "ఏడు", 8: "ఎనిమిది", 9: "తొమ్మిది",
+        ".": "చుక్క", "-": "డాష్", "_": "అండర్ స్కోర్"
+      }
+    }
+  };
+
+  function getSpelling(char) {
+    const t = translations[selectedLang] || translations['en-US'];
+    const lowerChar = char.toLowerCase();
+    return t.alphabet && t.alphabet[lowerChar] !== undefined ? t.alphabet[lowerChar] : char;
+  }
+
+  function setLanguageContent(lang) {
+    const t = translations[lang] || translations['en-US'];
+    document.getElementById('loginTitle').innerText = t.title;
+    document.getElementById('login-username').placeholder = t.username;
+    document.getElementById('login-password').placeholder = t.password;
+    document.getElementById('loginBtn').innerText = t.loginBtn;
+    document.querySelector('.switch-btn').innerText = t.newUser;
+    document.getElementById('language-status').innerText = t.languageStatus;
+    speak(t.languageStatusAnnouncement);
+  }
+
+  setLanguageContent(selectedLang);
+
+  function speak(message) {
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.lang = selectedLang;
+    speechSynthesis.speak(utterance);
+  }
+
+  function spellOut(text) {
+    for (let i = 0; i < text.length; i++) {
+      speak(getSpelling(text[i]));
+    }
+  }
+
+  function announceElement(element, textKey) {
+    const t = translations[selectedLang] || translations['en-US'];
+    if (element && t[textKey]) {
+      element.addEventListener('focus', () => {
+        speak(t[textKey]);
+        if (element.value) {
+          speak(`${t.currentValue} ${element.value}`);
+        }
+      });
+    }
+  }
+
+  function announceAndNavigate(url, announcement) {
+    speak(announcement);
+    setTimeout(() => {
+      window.location.href = url;
+    }, 750); // Small delay to hear the announcement
+  }
+
+  const usernameInput = document.getElementById('login-username');
+  const passwordInput = document.getElementById('login-password');
+  const loginButton = document.getElementById('loginBtn');
+  const newUserLink = document.querySelector('.switch-btn');
+  const languageStatusDiv = document.getElementById('language-status');
+  const loginTitleHeading = document.getElementById('loginTitle');
+
+  announceElement(usernameInput, 'speakUsernameLabel');
+  announceElement(passwordInput, 'speakPasswordLabel');
+  announceElement(loginButton, 'speakLoginButton');
+  announceElement(newUserLink, 'speakNewUserLink');
+  announceElement(languageStatusDiv, 'languageStatusAnnouncement');
+  announceElement(loginTitleHeading, 'title');
+
+  async function detectLanguage(text) {
+    try {
+      const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=ld&q=${encodeURIComponent(text)}`);
+      const data = await res.json();
+      return data[8][0][0];
+    } catch (e) {
+      return 'en';
+    }
+  }
+
+  async function translateToEnglish(text, sourceLang) {
+    if (!text || sourceLang === 'en') return text;
+    try {
+      const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=en&dt=t&q=${encodeURIComponent(text)}`);
+      const data = await res.json();
+      return data[0][0][0];
+    } catch (e) {
+      return text;
+    }
+  }
+
+  async function startRecognition(inputId) {
+    const input = document.getElementById(inputId);
+    const status = document.getElementById('language-status');
+
+    if (!('webkitSpeechRecognition' in window)) {
+      alert("Browser doesn't support speech recognition.");
+      return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = 'auto';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.start();
+
+    status.textContent = "Detecting language...";
+
+    recognition.onresult = async (e) => {
+      const transcript = e.results[0][0].transcript;
+      const lang = await detectLanguage(transcript);
+      status.textContent = `Detected language: ${lang}`;
+
+      let finalInput = transcript;
+
+        // Special handling for password field to extract digits only
+                if (inputId === 'login-password') {
+                 const digitsOnly = transcript.replace(/\D/g, '');
+               if (digitsOnly.length > 0) {
+                  finalInput = digitsOnly;
+               }
+                }
+
+            input.value = finalInput;
+
+      const labelKeyPart = inputId.split('-').pop(); // Get 'username' or 'password'
+      const speakLabelKey = `speak${labelKeyPart.charAt(0).toUpperCase() + labelKeyPart.slice(1)}Label`;
+
+      if (translations[selectedLang] && translations[selectedLang][speakLabelKey]) {
+        speak(`${translations[selectedLang][speakLabelKey].replace(' field', '')} entered as ${translated}`);
+      } else {
+        speak(`Entered as ${translated}`);
+      }
+
+      setTimeout(() => {
+        spellOut(translated);
+      }, 500);
+    };
+
+    recognition.onerror = () => {
+      status.textContent = translations[selectedLang].languageStatus;
+      speak("Sorry, I could not recognize your voice.");
+    };
+
+    recognition.onend = () => {
+      status.textContent = translations[selectedLang].languageStatus;
+    };
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value;
+    const password = document.getElementById('login-password').value;
+
+    const res = await fetch('php/login.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+    alert(data.message);
+
+    if (data.message.startsWith("Welcome")) {
+      speak(`Login successful. Welcome ${username}`);
+      setTimeout(() => {
+        window.location.href = `a.html?lang=${selectedLang}`;
+      }, 1500);
+    } else {
+      speak("Login failed. Wrong credentials.");
+    }
+  });
+</script>
+
+</body>
+</html>
+
+

@@ -1,0 +1,441 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Multilingual Bank Transfer (Voice & Face)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        body {
+    font-family: Arial, sans-serif;
+    background: url('https://static.vecteezy.com/system/resources/previews/012/217/659/non_2x/internet-banking-with-smartphone-online-transaction-3d-illustration-with-copy-space-gold-coin-money-transfer-illustration-banner-technology-background-vector.jpg') no-repeat center center fixed, linear-gradient(to right, #6a11cb, #2575fc);
+    background-size: cover;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 50px;
+    min-height: 100vh;
+    margin: 0;
+    animation: fadeIn 2s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+h2 {
+    color: black;
+    margin-bottom: 20px;
+}
+
+form {
+    background: rgba(15, 14, 14, 0.9); /* Slight transparency for smoother blend with the background */
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+    width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.input-group {
+    display: flex;
+}
+
+.input-group input {
+    flex: 1;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px 0 0 5px;
+}
+
+.input-group button {
+    font-size: 20px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-left: none;
+    background: #eee;
+    border-radius: 0 5px 5px 0;
+    cursor: pointer;
+}
+
+button[type="submit"] {
+    padding: 12px;
+    font-weight: bold;
+    background: #2575fc;
+    border: none;
+    color: black;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button[type="submit"]:hover {
+    background: #1b59b8;
+}
+
+#result {
+    margin-top: 20px;
+    background: #fff;
+    padding: 15px;
+    border-radius: 8px;
+    width: 350px;
+    text-align: center;
+    box-shadow: 0px 0px 8px rgba(0,0,0,0.2);
+}
+
+#video {
+    display: none;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+#captured-face {
+    display: none;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    width: 300px;
+}
+
+    </style>
+</head>
+<body>
+<h2 id="title">Multilingual Bank Transfer</h2>
+<form id="transfer-form">
+    <div class="input-group">
+        <input type="text" id="from-account" placeholder="From Account Number" required>
+        <button type="button" onclick="startRecognition('from-account')">🎤</button>
+    </div>
+    <div class="input-group">
+        <input type="text" id="to-account" placeholder="To Account Number" required>
+        <button type="button" onclick="startRecognition('to-account')">🎤</button>
+    </div>
+    <div class="input-group">
+        <input type="number" id="amount" placeholder="Amount to Transfer" required>
+        <button type="button" onclick="startRecognition('amount')">🎤</button>
+    </div>
+    <button type="submit" onclick="verifyFaceBeforeTransfer(event)">🔒 Transfer Money</button>
+</form>
+
+<!-- New Voice Transfer Trigger Mic Button -->
+<div style="margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px;">
+    <button onclick="startTransferVoiceCommand()" title="Voice Transfer Command">🎤</button>
+    <span style="color: white; font-weight: bold;">Speak Transfer Command</span>
+</div>
+
+<div id="result"></div>
+<video id="video" autoplay muted width="300" height="225"></video>
+<img id="captured-face" />
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const lang = params.get('lang') || 'en-US';
+let currentLanguage = lang.substring(0, 2);
+
+let transferCancelRecognition = null;
+
+const translations = {
+    en: {
+        title: "Multilingual Bank Transfer",
+        fromAccount: "From Account Number",
+        toAccount: "To Account Number",
+        amount: "Amount to Transfer",
+        transfer: "Transfer Money",
+        verifyingFace: "Verifying your face...",
+        faceVerified: "Face verified. Proceeding with transfer.",
+        faceNotVerified: "Face not verified. Transfer cancelled.",
+        speechRecognitionError: "Speech recognition error occurred.",
+        speechRecognitionNotSupported: "Your browser does not support speech recognition.",
+        cameraError: "Error accessing camera for face verification.",
+        transferError: "Error processing transfer. Please try again.",
+        transferCancelled: "Transfer cancelled by voice command."
+    },
+    hi: {
+        title: "बहुभाषी बैंक ट्रांसफर",
+        fromAccount: "स्रोत खाता नंबर",
+        toAccount: "गंतव्य खाता नंबर",
+        amount: "राशि स्थानांतरित करें",
+        transfer: "ट्रांसफर करें",
+        verifyingFace: "आपका चेहरा सत्यापित किया जा रहा है...",
+        faceVerified: "चेहरा सत्यापित। स्थानांतरण जारी है।",
+        faceNotVerified: "चेहरा सत्यापित नहीं। स्थानांतरण रद्द किया गया।",
+        speechRecognitionError: "वाचन पहचान त्रुटि हुई।",
+        speechRecognitionNotSupported: "आपका ब्राउज़र वाचन पहचान का समर्थन नहीं करता।",
+        cameraError: "कैमरा त्रुटि।",
+        transferError: "स्थानांतरण में त्रुटि।",
+        transferCancelled: "वाणी आदेश से स्थानांतरण रद्द कर दिया गया।"
+    },
+    te: {
+        title: "బహుభాషా బ్యాంకు ట్రాన్స్‌ఫర్",
+        fromAccount: "ప్రారంభ ఖాతా నంబర్",
+        toAccount: "గమ్య ఖాతా నంబర్",
+        amount: "మొత్తం బదిలీ చేయండి",
+        transfer: "బదిలీ చేయండి",
+        verifyingFace: "మీ ముఖాన్ని ధృవీకరిస్తోంది...",
+        faceVerified: "ముఖం ధృవీకరించబడింది.",
+        faceNotVerified: "ముఖం ధృవీకరించబడలేదు.",
+        speechRecognitionError: "శబ్ద గుర్తింపు లోపం.",
+        speechRecognitionNotSupported: "బ్రౌజర్ శబ్ద గుర్తింపుని మద్దతు ఇవ్వదు.",
+        cameraError: "కెమెరా లోపం.",
+        transferError: "బదిలీ లోపం.",
+        transferCancelled: "వాయిస్ ద్వారా బదిలీ రద్దు చేయబడింది."
+    }
+};
+
+const t = translations[currentLanguage] || translations["en"];
+document.getElementById("title").innerText = t.title;
+document.getElementById("from-account").placeholder = t.fromAccount;
+document.getElementById("to-account").placeholder = t.toAccount;
+document.getElementById("amount").placeholder = t.amount;
+document.querySelector("button[type='submit']").innerText = t.transfer;
+
+function speak(text) {
+    const synth = window.speechSynthesis;
+    const utterThis = new SpeechSynthesisUtterance(text);
+    utterThis.lang = lang;
+    synth.speak(utterThis);
+}
+function normalizeDigits(spokenText, lang) {
+    const mappings = {
+        'hi': {
+            'एक': '1', 'दो': '2', 'तीन': '3', 'चार': '4', 'पांच': '5',
+            'छह': '6', 'सात': '7', 'आठ': '8', 'नौ': '9', 'शून्य': '0',
+        },
+        'te': {
+            'ఒకటి': '1', 'రెండు': '2', 'మూడు': '3', 'నాలుగు': '4', 'ఐదు': '5',
+            'ఆరు': '6', 'ఏడు': '7', 'ఎనిమిది': '8', 'తొమ్మిది': '9', 'సున్నా': '0',
+        },
+        'en': {} // English is already in numeric form, no conversion needed
+    };
+
+    let result = spokenText;
+    if (mappings[lang]) {
+        const map = mappings[lang];
+        for (const [word, digit] of Object.entries(map)) {
+            const regex = new RegExp(word, 'gi');
+            result = result.replace(regex, digit);
+        }
+    }
+
+    // Strip non-digits if necessary
+    return result.replace(/\D/g, '');
+}
+
+function startRecognition(inputId) {
+    if ('webkitSpeechRecognition' in window) {
+        const recognition = new webkitSpeechRecognition();
+        recognition.lang = lang;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = (event) => {
+            let spokenText = event.results[0][0].transcript;
+            const inputElement = document.getElementById(inputId);
+
+            // Normalize digits based on the language
+            let normalizedText = normalizeDigits(spokenText, currentLanguage);
+
+            // Update the field value with normalized text
+            inputElement.value = normalizedText;
+        };
+        recognition.onerror = () => speak(t.speechRecognitionError);
+        recognition.start();
+    } else {
+        speak(t.speechRecognitionNotSupported);
+    }
+}
+
+function startCancelTransferVoiceCommand() {
+    if ('webkitSpeechRecognition' in window) {
+        transferCancelRecognition = new webkitSpeechRecognition();
+        transferCancelRecognition.lang = lang;
+        transferCancelRecognition.interimResults = false;
+        transferCancelRecognition.continuous = true;
+
+        transferCancelRecognition.onresult = (event) => {
+            const spoken = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            const cancelWords = {
+                en: ["cancel", "stop", "abort", "no"],
+                hi: ["रद्द", "रोकें", "नहीं", "बंद करो"],
+                te: ["ఆపండి", "రద్దు", "వద్దు", "నిలిపేయి"]
+            };
+            const words = cancelWords[currentLanguage] || cancelWords.en;
+            if (words.some(word => spoken.includes(word))) {
+                stopTransferProcess();
+                speak(t.transferCancelled);
+                document.getElementById('result').innerText = t.transferCancelled;
+            }
+        };
+        transferCancelRecognition.onerror = () => {};
+        transferCancelRecognition.start();
+    }
+}
+
+function stopTransferProcess() {
+    const video = document.getElementById('video');
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    video.style.display = 'none';
+    //document.getElementById('captured-face').style.display = 'none';
+    if (transferCancelRecognition) {
+        transferCancelRecognition.stop();
+        transferCancelRecognition = null;
+    }
+}
+
+async function verifyFaceBeforeTransfer(event) {
+    event.preventDefault();
+    speak(t.verifyingFace);
+    document.getElementById('result').innerText = t.verifyingFace;
+    document.getElementById('video').style.display = 'block';
+    startCancelTransferVoiceCommand();
+
+    try {
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri('/phpProject1/models'),
+            faceapi.nets.faceLandmark68Net.loadFromUri('/phpProject1/models'),
+            faceapi.nets.faceRecognitionNet.loadFromUri('/phpProject1/models')
+        ]);
+
+        const video = document.getElementById('video');
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        video.onloadeddata = async () => {
+    video.play();
+
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second for the frame to stabilize
+
+   const canvas = document.createElement('canvas');
+canvas.width = video.videoWidth;
+canvas.height = video.videoHeight;
+const ctx = canvas.getContext('2d', { willReadFrequently: true }); // 👈 added optimization flag
+ctx.drawImage(video, 0, 0);
+
+
+    const capturedImg = document.getElementById('captured-face');
+    capturedImg.src = canvas.toDataURL('image/png');
+    capturedImg.style.display = 'block';
+
+    const detectedFace = await faceapi.detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+
+   
+        stopTransferProcess();
+
+
+ 
+        // ... existing code to compare descriptors ...
+
+
+            if (detectedFace) {
+                const faceDescriptor = detectedFace.descriptor;
+                const fromAccount = document.getElementById('from-account').value.trim();
+
+                const response = await fetch('php/facedesc.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account_number: fromAccount, face_image: faceDescriptor })
+                });
+                const data = await response.json();
+                if (data.match) {
+                    speak(t.faceVerified);
+                    document.getElementById('result').innerText = t.faceVerified;
+                    await executeTransfer();
+                } else {
+                    speak(t.faceNotVerified);
+                    document.getElementById('result').innerText = t.faceNotVerified;
+                }
+            } else {
+                speak(t.faceNotVerified);
+                document.getElementById('result').innerText = t.faceNotVerified;
+            }
+            
+    stopTransferProcess();
+        };
+    } catch (error) {
+        console.error(error);
+        speak(t.cameraError);
+        document.getElementById('result').innerText = t.cameraError;
+        stopTransferProcess();
+    }
+}
+
+async function executeTransfer() {
+    if (transferCancelRecognition) transferCancelRecognition.stop();
+
+    const fromAccount = document.getElementById('from-account').value.trim();
+    const toAccount = document.getElementById('to-account').value.trim();
+    const amount = document.getElementById('amount').value.trim();
+
+    if (!fromAccount || !toAccount || !amount) {
+        speak("Please fill all fields.");
+        document.getElementById('result').innerText = "Please fill all fields.";
+        return;
+    }
+
+    const response = await fetch('php/transfer.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fromAccount, toAccount, amount, lang })
+    });
+
+    const data = await response.json();
+    speak(data.message || t.transferError);
+    document.getElementById('result').innerText = data.message || t.transferError;
+}
+
+// 🎤 Voice command to trigger the Transfer button
+function startTransferVoiceCommand() {
+    if (!('webkitSpeechRecognition' in window)) {
+        speak(t.speechRecognitionNotSupported);
+        return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = lang;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+        const command = event.results[0][0].transcript.toLowerCase();
+        const triggerWords = {
+            en: ["transfer", "send money", "make transfer"],
+            hi: ["ट्रांसफर", "पैसे भेजो", "स्थानांतरण"],
+            te: ["బదిలీ", "డబ్బు పంపు", "ట్రాన్స్‌ఫర్"]
+        };
+
+        const matches = (triggerWords[currentLanguage] || triggerWords.en)
+            .some(keyword => command.includes(keyword));
+
+        if (matches) {
+            document.querySelector("button[type='submit']").click();
+        } else {
+            speak("Command not recognized for transfer.");
+        }
+    };
+
+    recognition.onerror = () => {
+        speak(t.speechRecognitionError);
+    };
+
+    recognition.start();
+}
+
+
+</script>
+</body>
+</html>

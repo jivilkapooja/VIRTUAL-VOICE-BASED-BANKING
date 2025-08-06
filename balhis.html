@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Account Summary</title>
+  <style>
+ 
+  body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(245, 247, 250, 0.85); /* subtle white overlay */
+  z-index: -1;
+
+
+}
+
+    h2 {
+      margin-top: 30px;
+      color: #2c3e50;
+    }
+
+    .balance {
+      font-size: 1.5em;
+      font-weight: bold;
+      margin-bottom: 20px;
+      padding: 10px;
+      background-color: #e3f2fd;
+      border-left: 6px solid #2196f3;
+      border-radius: 5px;
+    }
+
+    #error {
+      color: red;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    thead {
+      background-color: #2196f3;
+      color: white;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 15px;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+
+    tbody tr:hover {
+      background-color: #e0f7fa;
+    }
+
+    small {
+      color: #555;
+      display: block;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin-bottom: 15px;
+        background: white;
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 1px 5px rgba(0,0,0,0.1);
+      }
+
+      td {
+        padding: 8px;
+        position: relative;
+      }
+
+      td:before {
+        content: attr(data-label);
+        position: absolute;
+        left: 10px;
+        top: 8px;
+        font-weight: bold;
+        color: #555;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h2 id="titleAccountSummary"></h2>
+<div class="balance" id="balance"></div>
+
+<h2 id="titleRecentTransactions"></h2>
+<table id="historyTable">
+  <thead>
+    <tr>
+      <th id="thId"></th>
+      <th id="thFrom"></th>
+      <th id="thTo"></th>
+      <th id="thAmount"></th>
+      <th id="thTimestamp"></th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<div id="error" class="error"></div>
+
+<script>
+  const translations = {
+    en: {
+      accountSummary: "Account Summary",
+      loadingBalance: "Loading balance...",
+      recentTransactions: "Recent Transactions",
+      id: "ID",
+      from: "From",
+      to: "To",
+      amount: "Amount",
+      timestamp: "Timestamp",
+      balancePrefix: "Balance: ₹"
+    },
+    hi: {
+      accountSummary: "खाता सारांश",
+      loadingBalance: "शेष राशि लोड हो रही है...",
+      recentTransactions: "हालिया लेनदेन",
+      id: "आईडी",
+      from: "से",
+      to: "को",
+      amount: "राशि",
+      timestamp: "समय",
+      balancePrefix: "शेष राशि: ₹"
+    },
+    te: {
+      accountSummary: "ఖాతా సారాంశం",
+      loadingBalance: "బ్యాలెన్స్ లోడ్ అవుతోంది...",
+      recentTransactions: "ఇతివృత్తం",
+      id: "సంఖ్య",
+      from: "నుండి",
+      to: "కు",
+      amount: "మొత్తం",
+      timestamp: "సమయం",
+      balancePrefix: "బ్యాలెన్స్: ₹"
+    }
+  };
+
+  const params = new URLSearchParams(window.location.search);
+  const lang = params.get('lang') || 'en-US';
+  let currentLanguage = lang.substring(0, 2);
+  if (!translations[currentLanguage]) currentLanguage = 'en';
+  const t = translations[currentLanguage];
+
+  document.getElementById('titleAccountSummary').textContent = t.accountSummary;
+  document.getElementById('balance').textContent = t.loadingBalance;
+  document.getElementById('titleRecentTransactions').textContent = t.recentTransactions;
+  document.getElementById('thId').textContent = t.id;
+  document.getElementById('thFrom').textContent = t.from;
+  document.getElementById('thTo').textContent = t.to;
+  document.getElementById('thAmount').textContent = t.amount;
+  document.getElementById('thTimestamp').textContent = t.timestamp;
+
+  function speak(text) {
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  function fetchData(action) {
+    return fetch('php/balhis.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action })
+    }).then(res => res.json());
+  }
+
+  function startApp() {
+    fetchData('balance').then(data => {
+      if (data.status === "success") {
+        const balanceText = t.balancePrefix + data.data.balance;
+        document.getElementById('balance').textContent = balanceText;
+        speak(balanceText);
+      } else {
+        document.getElementById('balance').textContent = data.message;
+        speak(data.message);
+      }
+    });
+
+    fetchData('history').then(data => {
+      const tbody = document.querySelector('#historyTable tbody');
+      tbody.innerHTML = '';
+      if (data.status === "success") {
+        const spokenTransactions = [];
+        data.data.forEach((row, index) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td data-label="${t.id}">${row.id}</td>
+            <td data-label="${t.from}">${row.from_name} (${row.from_account})<br><small>${row.from_bank}</small></td>
+            <td data-label="${t.to}">${row.to_name} (${row.to_account})<br><small>${row.to_bank}</small></td>
+            <td data-label="${t.amount}">₹${row.amount}</td>
+            <td data-label="${t.timestamp}">${row.timestamp}</td>
+          `;
+          tbody.appendChild(tr);
+          spokenTransactions.push(`Transaction ${index + 1}: From ${row.from_name}, account ${row.from_account}, to ${row.to_name}, account ${row.to_account}, amount ₹${row.amount}, on ${row.timestamp}.`);
+        });
+
+        let delay = 0;
+        spokenTransactions.forEach(line => {
+          setTimeout(() => speak(line), delay);
+          delay += 3000;
+        });
+      } else {
+        document.getElementById('error').textContent = data.message;
+        speak(data.message);
+      }
+    });
+  }
+
+  startApp();
+</script>
+
+</body>
+</html>

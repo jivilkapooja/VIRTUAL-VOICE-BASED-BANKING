@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Language Selection</title>
+  <style>
+   body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 50px;
+  background: url('https://verloop.io/wp-content/uploads/Voice-AI-in-phone-banking-14-scaled.jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #000;
+  opacity: 0;
+  animation: fadeIn 1.2s ease-in-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+button {
+  margin: 10px;
+  padding: 15px 30px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  background-color: #0078d4;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+button:hover {
+  background-color: #005a9e;
+  transform: scale(1.05);
+}
+
+  </style>
+</head>
+<body>
+
+  <h1>Select a Language</h1>
+
+  <button onclick="selectLanguage('en-US')">English</button>
+  <button onclick="selectLanguage('hi-IN')">Hindi</button>
+  <button onclick="selectLanguage('te-IN')">Telugu</button>
+
+  <audio id="myAudio" src="174575970070836466491k71ugm-voicemaker.in-speech.mp3" preload="auto"></audio>
+
+  <script>
+    let voices = [];
+    let isAudioPlaying = false;
+
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+    }
+
+    speechSynthesis.onvoiceschanged = loadVoices;
+
+    function playAudio() {
+  const audio = document.getElementById('myAudio');
+  if (audio && !isAudioPlaying) {
+    console.log("Audio is about to play...");
+    isAudioPlaying = true;
+    audio.currentTime = 0;
+    audio.volume = 1.0; // Ensure full volume
+    audio.muted = false; // Ensure not muted
+    audio.play()
+      .then(() => {
+        console.log('Audio played successfully');
+        audio.onended = () => {
+          isAudioPlaying = false;
+        };
+      })
+      .catch((error) => {
+        console.error('Error playing audio:', error);
+        isAudioPlaying = false;
+      });
+  } else {
+    console.warn("Audio element not found or already playing!");
+  }
+}
+
+    function speak(text, lang) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+
+      const matchingVoices = voices.filter(voice => voice.lang === lang);
+      if (matchingVoices.length > 0) {
+        utterance.voice = matchingVoices[0];
+      }
+
+      speechSynthesis.speak(utterance);
+    }
+
+    function selectLanguage(selectedLang) {
+  localStorage.setItem('selectedLanguage', selectedLang);
+
+  let message = "";
+
+  switch (selectedLang) {
+    case 'en-US':
+      message = "You chose English.";
+      break;
+    case 'hi-IN':
+      message = "आपने हिंदी चुनी है।";
+      break;
+    case 'te-IN':
+   
+      playAudio(); // Play Telugu audio
+      setTimeout(() => {
+        window.location.href = 'php.html?lang=' + selectedLang;
+      }, 3000); // Wait 3 seconds before redirect
+      return; // Prevent immediate redirect
+    default:
+      message = "You chose English.";
+  }
+
+  if (selectedLang !== 'te-IN') {
+    speak(message, selectedLang);
+  }
+
+  window.location.href = 'php.html?lang=' + selectedLang;
+}
+
+  </script>
+
+</body>
+</html>

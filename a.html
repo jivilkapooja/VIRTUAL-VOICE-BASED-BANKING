@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Navigation Page</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('https://thumbs.dreamstime.com/z/banking-business-banner-finance-savings-bank-building-silhouette-city-background-vector-illustration-84498181.jpg') no-repeat center center fixed, linear-gradient(to right, #667eea, #764ba2);
+      background-size: cover;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      color: white;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+      animation: fadeIn 2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    h1 {
+      color: #333;
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #333;
+      margin-bottom: 30px;
+      font-size: 1.1em;
+    }
+
+    button {
+      background-color: #ffffff;
+      color: #333;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      margin: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    button:hover {
+      background-color: #e0e0e0;
+    }
+
+    #face-btn {
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+      margin-bottom: 15px;
+    }
+
+    #face-btn img {
+      border-radius: 50%;
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border: 2px solid #764ba2;
+      box-shadow: 0 0 8px rgba(118, 75, 162, 0.7);
+      transition: transform 0.3s ease;
+    }
+
+    #face-btn:hover img {
+      transform: scale(1.1);
+    }
+
+    /* DETAILS PANEL NOW HIDDEN BY DEFAULT */
+    #user-details {
+      display: none;
+      color: black;
+      font-weight: bold;
+      margin-bottom: 30px;
+      background-color: rgba(255, 255, 255, 0.85);
+      padding: 15px 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.2);
+    }
+
+    #user-details .detail-row {
+      display: grid;
+      grid-template-columns: 150px auto;
+      margin: 8px 0;
+    }
+    #user-details .detail-row strong {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Face Image as Button -->
+  <button id="face-btn" title="Click to show details">
+    <img id="face-img" src="default-face.png" alt="User Face" />
+  </button>
+
+  <!-- Hidden User Details -->
+   
+  <div id="user-details">
+     <div class="detail-row">
+      <strong id="name-label"></strong>
+      <span id="name"></span>
+    </div>
+    <div class="detail-row">
+      <strong id="bank-name-label"></strong>
+      <span id="bank-name"></span>
+    </div>
+    <div class="detail-row">
+      <strong id="account-number-label"></strong>
+      <span id="account-number"></span>
+    </div>
+    
+    <div class="detail-row">
+      <strong id="phone-label"></strong>
+      <span id="phone"></span>
+    </div>
+  </div>
+
+  <h1 id="title">Welcome to the Navigation Page</h1>
+  <p id="desc">Click a button to go to another section:</p>
+
+  <button id="btn1">Go to Transfer</button>
+  <button id="btn4">Go to Balance and transaction history</button>
+
+ <script>
+  (async () => {
+    const params = new URLSearchParams(window.location.search);
+    const lang = params.get('lang') || 'en-US';
+
+    const translations = {
+      "en-US": {
+        title: "Welcome to the Navigation Page",
+        desc: "Click a button to go to another section:",
+        btn1: "Go to Transfer",
+        btn4: "Go to Balance and Transaction History",
+        nameLabel: "Name:",
+        bankNameLabel: "Bank Name:",
+        accountNumberLabel: "Account Number:",
+        phoneLabel: "Phone:"
+      },
+      "hi-IN": {
+        title: "नेविगेशन पृष्ठ में आपका स्वागत है",
+        desc: "कृपया किसी अनुभाग में जाने के लिए बटन पर क्लिक करें:",
+        btn1: "हस्तांतरण पर जाएं",
+        btn4: "बैलेंस और लेनदेन इतिहास पर जाएं",
+        nameLabel: "नाम:",
+        bankNameLabel: "बैंक का नाम:",
+        accountNumberLabel: "खाता संख्या:",
+        phoneLabel: "फ़ोन:"
+      },
+      "te-IN": {
+        title: "నావిగేషన్ పేజీకి స్వాగతం",
+        desc: "దయచేసి విభాగానికి వెళ్లేందుకు బటన్‌ను క్లిక్ చేయండి:",
+        btn1: "ట్రాన్స్ఫర్‌కు వెళ్లండి",
+        btn4: "బ్యాలెన్స్ మరియు లావాదేవీల చరిత్రకు వెళ్లండి",
+        nameLabel: "పేరు:",
+        bankNameLabel: "బ్యాంక్ పేరు:",
+        accountNumberLabel: "ఖాతా సంఖ్య:",
+        phoneLabel: "ఫోన్:"
+      }
+    };
+
+    const t = translations[lang] || translations["en-US"];
+
+    // Set static UI labels
+    document.getElementById("title").innerText = t.title;
+    document.getElementById("desc").innerText = t.desc;
+    document.getElementById("btn1").innerText = t.btn1;
+    document.getElementById("btn4").innerText = t.btn4;
+
+    document.getElementById("name-label").innerText = t.nameLabel;
+    document.getElementById("bank-name-label").innerText = t.bankNameLabel;
+    document.getElementById("account-number-label").innerText = t.accountNumberLabel;
+    document.getElementById("phone-label").innerText = t.phoneLabel;
+
+    // Button navigation
+    document.getElementById("btn1").onclick = () => {
+      window.location.href = `transfer.html?lang=${lang}`;
+    };
+    document.getElementById("btn4").onclick = () => {
+      window.location.href = `balhis.html?lang=${lang}`;
+    };
+
+    // Toggle user details visibility
+    document.getElementById("face-btn").addEventListener("click", () => {
+      const details = document.getElementById("user-details");
+      details.style.display = details.style.display === "block" ? "none" : "block";
+    });
+
+    // Fetch user data from backend
+    try {
+      const response = await fetch('php/get_user_data.php');
+      if (!response.ok) throw new Error('Failed to fetch user data');
+      const data = await response.json();
+
+      // Populate in your exact div order
+      document.getElementById('name').textContent = data.name || 'Unknown User';
+      document.getElementById('bank-name').textContent = data.bank_name || 'N/A';
+      document.getElementById('account-number').textContent = data.account_number || 'N/A';
+      document.getElementById('phone').textContent = data.phone || 'N/A';
+
+      if (data.face_image) {
+        document.getElementById('face-img').src = data.face_image;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  })();
+</script>
+
+</body>
+</html>
